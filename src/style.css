@@ -670,6 +670,29 @@ small.perigo { color: #ff7a7a; display: block; margin-top: 4px; }
 .apres-ordem { display: flex; gap: .25rem; flex: none; }
 .apres-ordem .comando-mini:disabled { opacity: .3; cursor: default; }
 .apres-adicionar { display: grid; gap: .4rem; font-size: .9rem; color: var(--suave); margin-bottom: .8rem; max-width: 480px; }
+.apres-busca { position: relative; }
+/* O painel corta o que passa da borda; com a lista aberta ela pode subir por cima do painel de cima */
+.hud-painel:has(.apres-busca.aberta) { overflow: visible; z-index: 5; }
+.apres-busca input { width: 100%; padding-left: 2.1rem; padding-right: 2.2rem; }
+.apres-busca input::-webkit-search-cancel-button { filter: hue-rotate(160deg) brightness(1.4); cursor: pointer; }
+.apres-busca-ic { position: absolute; left: .75rem; top: 50%; transform: translateY(-50%); color: var(--ciano); pointer-events: none; font-size: 1.05rem; }
+.apres-busca-seta { position: absolute; right: .7rem; top: 50%; transform: translateY(-50%); color: var(--suave); cursor: pointer; transition: transform .2s; }
+.apres-busca.aberta .apres-busca-seta { transform: translateY(-50%) rotate(180deg); color: var(--ciano); }
+.apres-busca-lista {
+  position: absolute; left: 0; right: 0; bottom: calc(100% + 4px); z-index: 30; max-height: min(360px, 55vh); overflow-y: auto;
+  background: var(--fundo-2); border: 1px solid var(--borda-forte); border-radius: 8px; box-shadow: 0 -8px 30px rgba(0, 0, 0, .55), var(--brilho);
+  animation: surgir .18s both;
+}
+.apres-busca-grupo {
+  position: sticky; top: 0; display: flex; justify-content: space-between; align-items: center; padding: .4rem .8rem;
+  font-family: var(--fonte-hud); font-size: .66rem; letter-spacing: .16em; text-transform: uppercase; color: var(--ciano-claro);
+  background: #0a2038; border-bottom: 1px solid var(--borda);
+}
+.apres-busca-grupo small { color: var(--suave); letter-spacing: .05em; }
+.apres-busca-op { padding: .45rem .8rem .45rem 1.3rem; color: var(--texto); cursor: pointer; border-left: 2px solid transparent; }
+.apres-busca-op small { color: var(--suave); font-size: .85em; }
+.apres-busca-op.ativo { background: rgba(56, 214, 255, 0.14); border-left-color: var(--ciano); color: var(--ciano-claro); }
+.apres-busca-vazio { padding: .8rem; color: var(--suave); font-style: italic; }
 @media (max-width: 640px) {
   .apres-listas select, .apres-nova input, .apres-nome input { width: 100%; min-width: 0; }
   .apres-listas > * { flex: 1 1 100%; }
