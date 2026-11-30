@@ -24,17 +24,20 @@
     try { sessionStorage.setItem(CHAVE, String(Date.now())) } catch {}
   }
 
+  // Verificação leve: sem observar cada mudança da página (o Power BI mexe no DOM o tempo todo)
+  // e sem innerText (que obriga o navegador a recalcular o layout). Só procura botões a cada 3 s.
   function procurarBotao() {
-    if (!AVISO.test(document.body?.innerText || '')) return null
-    const candidatos = document.querySelectorAll('button, a, [role="button"]')
-    for (const el of candidatos) {
-      const texto = (el.innerText || el.textContent || '').trim()
-      if (BOTAO.test(texto) && el.offsetParent !== null) return el
+    for (const el of document.querySelectorAll('button, a, [role="button"]')) {
+      if (BOTAO.test(el.textContent || '')) {
+        if (AVISO.test(document.body?.textContent || '')) return el
+        return null
+      }
     }
     return null
   }
 
   function verificar() {
+    if (document.hidden) return
     const botao = procurarBotao()
     if (!botao) return
     if (Date.now() - ultimoClique() < INTERVALO_MIN) return
@@ -43,7 +46,6 @@
     botao.click()
   }
 
-  new MutationObserver(verificar).observe(document.documentElement, { childList: true, subtree: true })
-  setInterval(verificar, 5000)
+  setInterval(verificar, 3000)
   verificar()
 })()
