@@ -83,7 +83,8 @@ const novaAba = () => window.open(app.value.url, '_blank', 'noopener')
       </div>
       <iframe :src="app.url" :title="app.nome" allow="clipboard-write; fullscreen" referrerpolicy="strict-origin-when-cross-origin" @load="carregando = false" />
     </div>
-    <p v-if="painel && app.plataforma === 'powerbi'" class="dica-embutida">Depois de entrar e fechar a janela da Microsoft, o painel recarrega sozinho. Você só vê os painéis que foram compartilhados com você no Power BI. Se não carregar, use <button class="botao-link" @click="novaAba">Abrir em nova aba</button>.</p>
+    <p v-if="app.plataforma === 'grafana'" class="dica-embutida">Painel do Grafana. Se aparecer "recusou a conexão" ou a tela de login, o Grafana ainda não libera a exibição dentro de outros sites: use <button class="botao-link" @click="novaAba">Abrir em nova aba</button> e peça ao administrador do Grafana para ligar <code>allow_embedding</code> e compartilhar o painel por link público.</p>
+    <p v-else-if="painel && app.plataforma === 'powerbi'" class="dica-embutida">Depois de entrar e fechar a janela da Microsoft, o painel recarrega sozinho. Você só vê os painéis que foram compartilhados com você no Power BI. Se não carregar, use <button class="botao-link" @click="novaAba">Abrir em nova aba</button>.</p>
     <p v-else class="dica-embutida">Se a tela ficar em branco ou o login não completar, use <button class="botao-link" @click="novaAba">Abrir em nova aba</button>.</p>
   </template>
   <p v-else-if="carregado" class="suave">Aplicação não encontrada ou sem endereço cadastrado.</p>

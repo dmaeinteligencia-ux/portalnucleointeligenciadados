@@ -3,7 +3,7 @@ import { ref, reactive, onMounted, computed } from 'vue'
 import {
   listarAplicacoes, salvarAplicacao, listarAutorizados, autorizar, removerAutorizado, rotuloPapel,
   listarAvisos, salvarAviso, listarAcessos, rotuloStatus, rotuloTipo, rotuloPlataforma,
-  normalizarLinkPainel, linkPublicoPowerBI, linkPowerBI, desativada, alternarDesativada,
+  normalizarLinkPainel, linkPublicoPowerBI, linkPowerBI, linkGrafana, desativada, alternarDesativada,
 } from '../lib/dados'
 import { auth, enviarConvite } from '../lib/auth'
 import { TEMAS, rotuloModoTema, temaConfig, temaAtivo, temaDaData, carregarTema, salvarModoTema } from '../lib/temas'
@@ -48,6 +48,7 @@ async function gravarApp() {
   const app = { ...editandoApp.value }
   if (!app.slug) app.slug = gerarSlug(app.nome)
   if (linkPowerBI(app.url)) app.tipo = 'painel' // link do Power BI é sempre painel
+  if (linkGrafana(app.url)) { app.tipo = 'painel'; app.plataforma = 'grafana' }
   if (app.tipo === 'painel') {
     app.url = normalizarLinkPainel(app.url)
     if (!app.plataforma) app.plataforma = 'powerbi'
