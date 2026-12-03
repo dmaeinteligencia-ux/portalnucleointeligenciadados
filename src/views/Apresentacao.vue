@@ -189,6 +189,34 @@ function adicionarItem(id) {
   gravarLista({ itens: [...(lista.value.itens || []), { id }] })
 }
 
+// Busca do "Adicionar à lista": filtra por nome e área/workspace, sem diferenciar acentos e maiúsculas
+const semAcento = t => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+const buscaAdd = ref('')
+const buscaAberta = ref(false)
+const destaqueAdd = ref(0)
+const filtradosAdd = computed(() => {
+  const termos = semAcento(buscaAdd.value).split(/\s+/).filter(Boolean)
+  const casa = a => { const alvo = semAcento(`${a.nome} ${a.area || ''}`); return termos.every(t => alvo.includes(t)) }
+  return { paineis: paraAdicionar.value.paineis.filter(casa), sistemas: paraAdicionar.value.sistemas.filter(casa) }
+})
+const opcoesAdd = computed(() => [...filtradosAdd.value.paineis, ...filtradosAdd.value.sistemas])
+watch(buscaAdd, () => { destaqueAdd.value = 0; buscaAberta.value = true })
+function escolherAdd(a) {
+  if (!a) return
+  adicionarItem(a.id)
+  buscaAdd.value = ''
+  destaqueAdd.value = 0
+}
+function teclaAdd(e) {
+  const n = opcoesAdd.value.length
+  if (e.key === 'ArrowDown') { e.preventDefault(); buscaAberta.value = true; if (n) destaqueAdd.value = (destaqueAdd.value + 1) % n }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); buscaAberta.value = true; if (n) destaqueAdd.value = (destaqueAdd.value - 1 + n) % n }
+  else if (e.key === 'Enter') { e.preventDefault(); if (buscaAberta.value) escolherAdd(opcoesAdd.value[destaqueAdd.value]) }
+  else if (e.key === 'Escape') { buscaAberta.value = false }
+}
+// A lista acompanha o item destacado pelas setas
+watch(destaqueAdd, i => { requestAnimationFrame(() => document.getElementById(`add-op-${i}`)?.scrollIntoView({ block: 'nearest' })) })
+
 function moverItem(item, direcao) {
   const lst = [...lista.value.itens]
   const i = lst.findIndex(it => it.id === item.app.id)
@@ -437,17 +465,26 @@ onBeforeUnmount(() => {
           </div>
         </li>
       </ul>
-      <label v-if="lista && admin" class="apres-adicionar">Adicionar à lista
-        <select value="" @change="adicionarItem($event.target.value); $event.target.value = ''">
-          <option value="" disabled>Escolha um painel ou sistema…</option>
-          <optgroup v-if="paraAdicionar.paineis.length" label="Painéis de BI">
-            <option v-for="a in paraAdicionar.paineis" :key="a.id" :value="a.id">{{ a.nome }}{{ a.area ? ` · ${a.area}` : '' }}</option>
-          </optgroup>
-          <optgroup v-if="paraAdicionar.sistemas.length" label="Sistemas">
-            <option v-for="a in paraAdicionar.sistemas" :key="a.id" :value="a.id">{{ a.nome }}{{ a.area ? ` · ${a.area}` : '' }}</option>
-          </optgroup>
-        </select>
-      </label>
+      <div v-if="lista && admin" class="apres-adicionar" @focusout="$event.currentTarget.contains($event.relatedTarget) || (buscaAberta = false)">
+        <label for="busca-adicionar">Adicionar à lista</label>
+        <div class="apres-busca" :class="{ aberta: buscaAberta }">
+          <span class="apres-busca-ic" aria-hidden="true">⌕</span>
+          <input id="busca-adicionar" v-model="buscaAdd" type="search" autocomplete="off" placeholder="Pesquisar painel ou sistema (nome ou workspace)…"
+            role="combobox" aria-controls="add-opcoes" :aria-expanded="buscaAberta" :aria-activedescendant="buscaAberta && opcoesAdd.length ? `add-op-${destaqueAdd}` : undefined"
+            @focus="buscaAberta = true" @click="buscaAberta = true" @keydown="teclaAdd" />
+          <span class="apres-busca-seta" aria-hidden="true" @mousedown.prevent="buscaAberta = !buscaAberta">▾</span>
+          <div v-if="buscaAberta" id="add-opcoes" class="apres-busca-lista" role="listbox" tabindex="-1">
+            <template v-for="(grupo, g) in [{ rotulo: 'Painéis de BI', itens: filtradosAdd.paineis, base: 0 }, { rotulo: 'Sistemas', itens: filtradosAdd.sistemas, base: filtradosAdd.paineis.length }]" :key="g">
+              <div v-if="grupo.itens.length" class="apres-busca-grupo" role="presentation">{{ grupo.rotulo }} <small>{{ grupo.itens.length }}</small></div>
+              <div v-for="(a, i) in grupo.itens" :id="`add-op-${grupo.base + i}`" :key="a.id" class="apres-busca-op" :class="{ ativo: destaqueAdd === grupo.base + i }"
+                role="option" :aria-selected="destaqueAdd === grupo.base + i" @mousedown.prevent="escolherAdd(a)" @mousemove="destaqueAdd = grupo.base + i">
+                {{ a.nome }}<small v-if="a.area"> · {{ a.area }}</small>
+              </div>
+            </template>
+            <div v-if="!opcoesAdd.length" class="apres-busca-vazio">{{ buscaAdd ? `Nada encontrado para “${buscaAdd}”.` : 'Todos os itens já estão na lista.' }}</div>
+          </div>
+        </div>
+      </div>
       <p v-if="soVer" class="dica-embutida">Esta é a conta de apresentação: ela só exibe. Escolha a lista em cima; os itens, tempos e páginas são definidos pelos administradores do portal.</p>
       <p v-else-if="lista" class="dica-embutida">A lista passa na TV nesta ordem. Tempo e páginas de cada item valem só dentro desta lista. Desmarcar um item tira ele da TV sem tirar da lista. Itens desativados não entram.</p>
       <p v-else class="dica-embutida">Desmarque o que não deve aparecer na TV, como um sistema que fica em branco dentro do portal. O tempo ao lado de cada item vale para cada tela dele (vazio usa o padrão). Os ajustes ficam salvos no portal e valem em qualquer TV. Itens desativados não entram. Para mostrar só alguns itens, crie uma lista.</p>
