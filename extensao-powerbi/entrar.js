@@ -1,6 +1,11 @@
 // Roda dentro do quadro do Power BI. Quando aparece "Entre para ver este relatório",
 // clica em "Entrar". Com a conta Microsoft já conectada no navegador, a janela de
 // login abre e fecha sozinha e o painel carrega.
+//
+// Se a sessão Microsoft expirou de vez (pede senha), clicar de novo não adianta e
+// várias tentativas seguidas fazem a Microsoft bloquear a conta por um tempo
+// ("Não foi possível conectá-lo no momento"). Por isso as tentativas são
+// compartilhadas entre todos os quadros e abas e ficam cada vez mais espaçadas.
 (() => {
   // Só age em quadros abertos pelo Portal do Núcleo (não mexe no Power BI aberto direto).
   const PORTAIS = [
@@ -14,15 +19,22 @@
 
   const AVISO = /entre para ver este relat|sign in to view this report|entrar para ver este relat/i
   const BOTAO = /^\s*(entrar|sign in)\s*$/i
-  const INTERVALO_MIN = 60 * 1000 // no máximo um clique por minuto, para não abrir janelas em sequência
-  const CHAVE = 'portal-nucleo-ultimo-clique'
+  const MINUTO = 60 * 1000
+  // Espera depois de cada tentativa sem sucesso: 2 min, 10 min, 30 min e depois de hora em hora
+  const ESPERAS = [2, 10, 30, 60].map(m => m * MINUTO)
+  const CHAVE = 'portalNucleoLogin'
 
-  function ultimoClique() {
-    try { return Number(sessionStorage.getItem(CHAVE)) || 0 } catch { return 0 }
-  }
-  function marcarClique() {
-    try { sessionStorage.setItem(CHAVE, String(Date.now())) } catch {}
-  }
+  let viuLogin = false
+  let ocupado = false
+  const EU = Math.random().toString(36).slice(2)
+  const pausa = ms => new Promise(r => setTimeout(r, ms))
+
+  const ler = () => new Promise(r => {
+    try { chrome.storage.local.get(CHAVE, v => r(v?.[CHAVE] || { tentativas: 0, proxima: 0 })) } catch { r({ tentativas: 0, proxima: 0 }) }
+  })
+  const gravar = estado => new Promise(r => {
+    try { chrome.storage.local.set({ [CHAVE]: estado }, r) } catch { r() }
+  })
 
   // Verificação leve: sem observar cada mudança da página (o Power BI mexe no DOM o tempo todo)
   // e sem innerText (que obriga o navegador a recalcular o layout). Só procura botões a cada 3 s.
@@ -36,14 +48,29 @@
     return null
   }
 
-  function verificar() {
-    if (document.hidden) return
-    const botao = procurarBotao()
-    if (!botao) return
-    if (Date.now() - ultimoClique() < INTERVALO_MIN) return
-    marcarClique()
-    console.info('[Portal do Núcleo] Login do Power BI pedido de novo: clicando em Entrar.')
-    botao.click()
+  async function verificar() {
+    if (ocupado || document.hidden) return
+    ocupado = true
+    try {
+      const botao = procurarBotao()
+      if (!botao) {
+        // Este quadro pediu login e agora carregou: a sessão voltou, zera as tentativas.
+        if (viuLogin) { viuLogin = false; await gravar({ tentativas: 0, proxima: 0 }) }
+        return
+      }
+      viuLogin = true
+      const estado = await ler()
+      if (Date.now() < estado.proxima) return
+      const espera = ESPERAS[Math.min(estado.tentativas, ESPERAS.length - 1)]
+      // Reserva a vez: se outro quadro reservou ao mesmo tempo, só um deles clica.
+      await gravar({ tentativas: estado.tentativas + 1, proxima: Date.now() + espera, dono: EU })
+      await pausa(400 + Math.random() * 400)
+      if ((await ler()).dono !== EU) return
+      console.info(`[Portal do Núcleo] Power BI pediu login: clicando em Entrar (tentativa ${estado.tentativas + 1}; próxima só daqui a ${espera / MINUTO} min).`)
+      botao.click()
+    } finally {
+      ocupado = false
+    }
   }
 
   setInterval(verificar, 3000)

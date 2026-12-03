@@ -5,7 +5,9 @@ Esta extensão percebe essa tela e clica em **Entrar** sozinha. Com a conta Micr
 navegador, a janela de login abre e fecha sem pedir nada, e o painel volta a carregar.
 
 - Só age em painéis abertos dentro do Portal do Núcleo (não mexe no Power BI aberto direto).
-- Clica no máximo uma vez por minuto em cada painel.
+- Se o clique não resolver (sessão expirada que pede senha), espera cada vez mais antes de tentar de novo:
+  2 min, 10 min, 30 min e depois de hora em hora. Assim a Microsoft não bloqueia a conta por excesso de tentativas.
+  As tentativas valem para todos os painéis e abas juntos e voltam a zero quando um painel entra.
 - Não guarda senha. Se a Microsoft pedir senha ou código no celular, é preciso entrar à mão.
 
 ## Instalar (Chrome ou Edge), uma vez em cada navegador
