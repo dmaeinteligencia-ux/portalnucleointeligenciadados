@@ -6,6 +6,7 @@
 // várias tentativas seguidas fazem a Microsoft bloquear a conta por um tempo
 // ("Não foi possível conectá-lo no momento"). Por isso as tentativas são
 // compartilhadas entre todos os quadros e abas e ficam cada vez mais espaçadas.
+// Quando o clique não resolve, a extensão avisa o portal, que mostra um alerta na tela.
 (() => {
   // Só age em quadros abertos pelo Portal do Núcleo (não mexe no Power BI aberto direto).
   const PORTAIS = [
@@ -26,6 +27,10 @@
 
   let viuLogin = false
   let ocupado = false
+  const NASCEU = Date.now()
+  const PORTAL = origens[0] // origem da página que abriu este quadro (o portal)
+  // Avisa o portal, que mostra um alerta na tela e registra na tela Saúde.
+  const avisar = estado => { try { window.parent.postMessage({ tipo: 'nucleo:powerbi-login', estado }, PORTAL) } catch {} }
   const EU = Math.random().toString(36).slice(2)
   const pausa = ms => new Promise(r => setTimeout(r, ms))
 
@@ -55,15 +60,23 @@
       const botao = procurarBotao()
       if (!botao) {
         // Este quadro pediu login e agora carregou: a sessão voltou, zera as tentativas.
-        if (viuLogin) { viuLogin = false; await gravar({ tentativas: 0, proxima: 0 }) }
+        if (viuLogin) { viuLogin = false; await gravar({ tentativas: 0, proxima: 0 }); avisar('ok') }
+        // Quadro novo aberto há 20 s sem pedir login (ex.: depois de alguém entrar à mão): sessão boa.
+        else if (Date.now() - NASCEU > 20000) {
+          const estado = await ler()
+          if (estado.tentativas) { await gravar({ tentativas: 0, proxima: 0 }); avisar('ok') }
+        }
         return
       }
       viuLogin = true
       const estado = await ler()
+      // Já clicou e, 45 s depois, o login continua na tela: precisa de alguém para entrar com a senha.
+      const travado = estado.tentativas > 0 && Date.now() - (estado.em || 0) > 45000
+      avisar(travado ? 'precisa-entrar' : 'pedindo')
       if (Date.now() < estado.proxima) return
       const espera = ESPERAS[Math.min(estado.tentativas, ESPERAS.length - 1)]
       // Reserva a vez: se outro quadro reservou ao mesmo tempo, só um deles clica.
-      await gravar({ tentativas: estado.tentativas + 1, proxima: Date.now() + espera, dono: EU })
+      await gravar({ tentativas: estado.tentativas + 1, proxima: Date.now() + espera, em: Date.now(), dono: EU })
       await pausa(400 + Math.random() * 400)
       if ((await ler()).dono !== EU) return
       console.info(`[Portal do Núcleo] Power BI pediu login: clicando em Entrar (tentativa ${estado.tentativas + 1}; próxima só daqui a ${espera / MINUTO} min).`)

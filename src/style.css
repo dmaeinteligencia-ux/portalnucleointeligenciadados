@@ -788,3 +788,13 @@ small.perigo { color: #ff7a7a; display: block; margin-top: 4px; }
 @media (prefers-reduced-motion: reduce) { .luzes-natal i { animation: none !important; } }
 .lista-temas { margin: 0 0 1rem; padding-left: 1.1rem; color: var(--suave); } .lista-temas strong { color: var(--texto); }
 
+
+/* Alerta de login do Power BI (vem da extensão extensao-powerbi) */
+.aviso-powerbi { position: absolute; top: 1rem; left: 50%; transform: translateX(-50%); z-index: 5; display: flex; align-items: center; gap: .9rem; padding: .75rem 1rem; max-width: calc(100% - 32px); border: 1px solid rgba(255, 196, 0, 0.6); border-radius: 14px; background: rgba(32, 22, 4, 0.94); box-shadow: 0 0 30px rgba(255, 196, 0, 0.3); color: #fff; animation: aviso-powerbi-pulso 2s ease-in-out infinite; }
+.aviso-powerbi-ic { flex: none; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--amarelo, #ffc400); color: #1a1200; font-weight: 800; }
+.aviso-powerbi-texto { display: flex; flex-direction: column; gap: .15rem; min-width: 0; }
+.aviso-powerbi-texto small { color: rgba(255, 255, 255, 0.8); }
+.aviso-powerbi .botao { flex: none; }
+@keyframes aviso-powerbi-pulso { 50% { box-shadow: 0 0 46px rgba(255, 196, 0, 0.55); } }
+@media (max-width: 640px) { .aviso-powerbi { flex-wrap: wrap; justify-content: center; text-align: center; } }
+@media (prefers-reduced-motion: reduce) { .aviso-powerbi { animation: none; } }
