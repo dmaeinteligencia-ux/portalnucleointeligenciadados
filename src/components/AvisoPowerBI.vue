@@ -14,7 +14,7 @@ const entrar = () => entrarNoPowerBI(() => emit('entrou'))
     <span class="aviso-powerbi-ic" aria-hidden="true">!</span>
     <div class="aviso-powerbi-texto">
       <strong>O Power BI desconectou a conta Microsoft deste navegador</strong>
-      <small>Desde {{ hora }}. A entrada automática não resolveu: entre com a senha e marque “Manter conectado”.</small>
+      <small>Desde {{ hora }}. A entrada automática não resolveu: entre com a senha e marque “Manter conectado”. Se abrir a página inicial do Power BI, você já está conectado: é só fechar a janela.</small>
     </div>
     <button class="botao" @click="entrar">Entrar agora</button>
   </div>

@@ -41,13 +41,19 @@
     try { chrome.storage.local.set({ [CHAVE]: estado }, r) } catch { r() }
   })
 
-  // Verificação leve: sem observar cada mudança da página (o Power BI mexe no DOM o tempo todo)
-  // e sem innerText (que obriga o navegador a recalcular o layout). Só procura botões a cada 3 s.
+  // Verificação leve, a cada 3 s, sem observar cada mudança da página.
+  // Só conta a tela de login VISÍVEL: o Power BI guarda a tela de login escondida dentro da página
+  // mesmo com o relatório aberto, e contar o texto escondido gerava aviso falso e cliques à toa.
+  const visivel = el => (el.checkVisibility
+    ? el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })
+    : el.getClientRects().length > 0) && el.getBoundingClientRect().width > 0
   function procurarBotao() {
     for (const el of document.querySelectorAll('button, a, [role="button"]')) {
-      if (BOTAO.test(el.textContent || '')) {
-        if (AVISO.test(document.body?.textContent || '')) return el
-        return null
+      if (!BOTAO.test(el.textContent || '') || !visivel(el)) continue
+      // O aviso "Entre para ver este relatório" fica perto do botão: sobe alguns níveis e lê só o texto visível.
+      let bloco = el.parentElement
+      for (let i = 0; i < 5 && bloco; i++, bloco = bloco.parentElement) {
+        if (AVISO.test(bloco.innerText || '')) return el
       }
     }
     return null

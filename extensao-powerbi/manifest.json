@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Portal do Núcleo - Entrar no Power BI",
   "description": "Clica sozinho em \"Entrar\" quando um painel do Power BI aberto no Portal do Núcleo pede login de novo.",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "icons": {
     "128": "icone.png"
   },
