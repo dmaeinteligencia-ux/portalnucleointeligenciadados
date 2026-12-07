@@ -1,7 +1,7 @@
 <script setup>
 import { ref, reactive, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { listarAplicacoes, salvarAplicacao, desativada, rotuloPlataforma, listarListas, salvarLista, excluirLista } from '../lib/dados'
+import { listarAplicacoes, salvarAplicacao, desativada, rotuloPlataforma, grafanaQuiosque, listarListas, salvarLista, excluirLista } from '../lib/dados'
 import { auth } from '../lib/auth'
 import HudPanel from '../components/HudPanel.vue'
 import AvisoPowerBI from '../components/AvisoPowerBI.vue'
@@ -268,6 +268,7 @@ const montado = i => rodando.value && (i === indice.value || i === proximoIndice
 // Painel na TV: abre na página certa, sem o painel de filtros e a lista de páginas do Power BI
 function enderecoExibicao(tela) {
   const { app, pagina } = tela
+  if (app.plataforma === 'grafana') return grafanaQuiosque(app.url)
   if (app.plataforma !== 'powerbi' || !/\/reportEmbed\?/i.test(app.url)) return app.url
   const u = new URL(app.url)
   u.searchParams.set('filterPaneEnabled', 'false')

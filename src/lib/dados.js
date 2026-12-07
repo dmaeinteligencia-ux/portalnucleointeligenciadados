@@ -112,7 +112,14 @@ export async function removerAutorizado(email) {
 
 export const rotuloPapel = { admin: 'Administrador', usuario: 'Usuário', apresentacao: 'Apresentação (só TV)' }
 export const rotuloTipo = { sistema: 'Sistema', painel: 'Painel de BI' }
-export const rotuloPlataforma = { powerbi: 'Power BI', looker: 'Looker Studio', metabase: 'Metabase', outro: 'Outra' }
+export const rotuloPlataforma = { powerbi: 'Power BI', grafana: 'Grafana', looker: 'Looker Studio', metabase: 'Metabase', outro: 'Outra' }
+
+// Painel do Grafana: link de painel (/d/<id>), painel público (/public-dashboards/<token>) ou de um quadro só (/d-solo/).
+export const linkGrafana = url => /^https?:\/\/[^?#]*grafana[^?#]*\/(d|d-solo|public-dashboards|dashboard\/snapshot)\/[^/?#]+/i.test(url || '') || /^https?:\/\/[^?#]*\/public-dashboards\/[0-9a-f]{20,}/i.test(url || '')
+// Grafana em tela limpa (sem menus), para a TV: parâmetro kiosk.
+export function grafanaQuiosque(url) {
+  try { const u = new URL(url); if (!u.searchParams.has('kiosk')) u.searchParams.set('kiosk', ''); return u.toString().replace(/kiosk=(&|$)/, 'kiosk$1') } catch { return url }
+}
 
 // Link de inserção do Power BI: aceita o endereço, o código <iframe> inteiro ou o link normal do relatório.
 // O link normal (app.powerbi.com/groups/<espaço>/reports/<relatório>/...) é bloqueado pelo Power BI dentro
@@ -121,6 +128,7 @@ export function normalizarLinkPainel(texto) {
   const t = (texto || '').trim()
   const src = t.match(/src\s*=\s*["']([^"']+)["']/i)
   const url = (src ? src[1] : t).replace(/&amp;/g, '&')
+  if (/^https?:\/\//i.test(url) && linkGrafana(url)) return url
   let u
   try { u = new URL(url) } catch { return url }
   if (!/(^|\.)powerbi\.com$/i.test(u.hostname)) return url
@@ -139,6 +147,7 @@ export const linkPowerBI = url => /^https:\/\/([a-z0-9-]+\.)*powerbi\.com\//i.te
 
 // Cadastros antigos ou feitos como "Sistema" com link do Power BI passam a ser tratados como painel.
 function ajustar(app) {
+  if (app && app.tipo !== 'painel' && linkGrafana(app.url)) return { ...app, tipo: 'painel', plataforma: 'grafana' }
   if (!app || !linkPowerBI(app.url)) return app
   return { ...app, tipo: 'painel', plataforma: app.plataforma || 'powerbi', url: normalizarLinkPainel(app.url) }
 }
