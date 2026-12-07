@@ -17,18 +17,34 @@ function registrar(situacao) {
   supabase.rpc('registrar_login_powerbi', { p_situacao: situacao }).then(() => {}, () => {})
 }
 
+// Enquanto um quadro mostra a tela de login, a extensão repete o aviso a cada 3 s.
+// Se nenhum quadro repetir por este tempo, o login sumiu da tela (o painel entrou, ou o quadro
+// que pedia login foi trocado na apresentação) e o alerta sai sozinho.
+const VALIDADE_MS = 20000
+let ultimoAviso = 0
+
+function limpar() {
+  if (!alertaPowerBI.precisaEntrar) return
+  alertaPowerBI.precisaEntrar = false
+  alertaPowerBI.desde = null
+  registrar('ok')
+}
+
 function aoReceber(evento) {
   if (evento.origin !== ORIGEM || evento.data?.tipo !== 'nucleo:powerbi-login') return
   const estado = evento.data.estado
-  if (estado === 'precisa-entrar' && !alertaPowerBI.precisaEntrar) {
-    alertaPowerBI.precisaEntrar = true
-    alertaPowerBI.desde = new Date()
-    registrar('fora')
-  } else if (estado === 'ok' && alertaPowerBI.precisaEntrar) {
-    alertaPowerBI.precisaEntrar = false
-    alertaPowerBI.desde = null
-    registrar('ok')
-  }
+  if (estado === 'precisa-entrar') {
+    ultimoAviso = Date.now()
+    if (!alertaPowerBI.precisaEntrar) {
+      alertaPowerBI.precisaEntrar = true
+      alertaPowerBI.desde = new Date()
+      registrar('fora')
+    }
+  } else if (estado === 'ok') limpar()
+}
+
+function conferirValidade() {
+  if (alertaPowerBI.precisaEntrar && Date.now() - ultimoAviso > VALIDADE_MS) limpar()
 }
 
 let ligado = false
@@ -36,6 +52,7 @@ export function escutarAlertaPowerBI() {
   if (ligado) return
   ligado = true
   window.addEventListener('message', aoReceber)
+  setInterval(conferirValidade, 2000)
 }
 
 // Abre o login da Microsoft numa janela (clique de verdade, então o navegador não bloqueia).
@@ -46,8 +63,7 @@ export function entrarNoPowerBI(aoFechar) {
   const espera = setInterval(() => {
     if (!janela.closed) return
     clearInterval(espera)
-    alertaPowerBI.precisaEntrar = false
-    alertaPowerBI.desde = null
+    limpar()
     aoFechar?.()
   }, 800)
   return true
