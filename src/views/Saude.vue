@@ -5,6 +5,7 @@ import { listarAplicacoes, desativada } from '../lib/dados'
 import { saude, carregarSaude, historicoSaude, rotuloBanco } from '../lib/saude'
 import HudPanel from '../components/HudPanel.vue'
 import LuzSaude from '../components/LuzSaude.vue'
+import { SLUG_LOGIN_POWERBI } from '../lib/alertaPowerBI'
 
 const REPO = 'https://github.com/dmaeinteligencia-ux/portalnucleointeligenciadados'
 const SUPABASE_PORTAL = import.meta.env.VITE_SUPABASE_URL
@@ -26,7 +27,10 @@ const diaDe = (d) => new Date(d).toLocaleDateString('pt-BR', { timeZone: 'Americ
 const diasEixo = Array.from({ length: DIAS }, (_, i) => diaDe(Date.now() - (DIAS - 1 - i) * 86400000))
 
 const alvos = computed(() => {
-  const lista = [{ slug: 'portal', nome: 'Portal do Núcleo', url: location.origin, supabase_url: SUPABASE_PORTAL, portal: true }, ...apps.value.filter((a) => (a.url || a.supabase_url) && !desativada(a))]
+  const lista = [
+    { slug: 'portal', nome: 'Portal do Núcleo', url: location.origin, supabase_url: SUPABASE_PORTAL, portal: true },
+    { slug: SLUG_LOGIN_POWERBI, nome: 'Login do Power BI (TV e navegadores)', portal: true, login: true },
+    ...apps.value.filter((a) => (a.url || a.supabase_url) && !desativada(a))]
   return lista.map((alvo) => {
     const h = historico.value.filter((v) => v.slug === alvo.slug)
     const porDia = {}
@@ -71,6 +75,7 @@ function projetoSupabase(url) {
   return ref && `https://supabase.com/dashboard/project/${ref}`
 }
 function links(a) {
+  if (a.login) return [{ rotulo: 'Entrar no Power BI', href: 'https://app.powerbi.com/' }]
   const l = []
   if (!a.portal && a.url) l.push({ rotulo: 'Abrir no portal', para: `/aplicacoes/${a.slug}/usar`, principal: true })
   if (!a.portal) l.push({ rotulo: 'Detalhes', para: `/aplicacoes/${a.slug}` }, { rotulo: 'Editar', para: { path: '/admin', query: { editar: a.slug } } })
@@ -134,7 +139,7 @@ const rotuloDia = { ok: 'tudo certo', atencao: 'atenção', fora: 'fora do ar' }
         <div class="saude-topo">
           <h2>{{ a.nome }}</h2>
           <LuzSaude :slug="a.slug" texto />
-          <span class="disp" title="Verificações sem queda nos últimos 30 dias">{{ pct(a.disponibilidade) }} no ar · 30 dias</span>
+          <span v-if="!a.login" class="disp" title="Verificações sem queda nos últimos 30 dias">{{ pct(a.disponibilidade) }} no ar · 30 dias</span>
         </div>
         <p v-if="a.atual?.detalhe" class="saude-detalhe" :class="a.atual.situacao">{{ a.atual.detalhe }}</p>
         <nav class="saude-acoes" :aria-label="`Atalhos de ${a.nome}`">
@@ -142,9 +147,13 @@ const rotuloDia = { ok: 'tudo certo', atencao: 'atenção', fora: 'fora do ar' }
             <RouterLink v-if="l.para" :to="l.para" class="acao" :class="{ principal: l.principal }">{{ l.rotulo }}</RouterLink>
             <a v-else :href="l.href" class="acao" target="_blank" rel="noopener" :title="l.dica">{{ l.rotulo }} ↗</a>
           </template>
-          <a v-if="a.atual && a.atual.situacao !== 'ok'" :href="linkAlerta(a.slug)" class="acao alerta" target="_blank" rel="noopener">Ver alerta ↗</a>
+          <a v-if="a.atual && a.atual.situacao !== 'ok' && !a.login" :href="linkAlerta(a.slug)" class="acao alerta" target="_blank" rel="noopener">Ver alerta ↗</a>
         </nav>
-        <div v-if="a.tipo === 'painel'" class="saude-dados">
+        <div v-if="a.login" class="saude-dados">
+          <div><small>O QUE É VERIFICADO</small><strong>Se o Power BI pediu login e a entrada automática não resolveu</strong></div>
+          <div><small>COMO É AVISADO</small><strong>Na hora, pela tela com a extensão do Power BI (1.2 ou mais nova)</strong></div>
+        </div>
+        <div v-else-if="a.tipo === 'painel'" class="saude-dados">
           <div><small>TIPO</small><strong>Painel Power BI</strong></div>
           <div><small>O QUE É VERIFICADO</small><strong>Atualização dos dados</strong></div>
         </div>

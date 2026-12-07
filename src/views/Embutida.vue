@@ -2,6 +2,7 @@
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { obterAplicacao, registrarAcesso, rotuloStatus, rotuloPlataforma } from '../lib/dados'
+import AvisoPowerBI from '../components/AvisoPowerBI.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -75,6 +76,7 @@ const novaAba = () => window.open(app.value.url, '_blank', 'noopener')
     </div>
     <div ref="moldura" class="moldura-app" :class="{ 'moldura-painel': painel }">
       <span class="canto c1" /><span class="canto c2" /><span class="canto c3" /><span class="canto c4" />
+      <AvisoPowerBI v-if="painel" @entrou="recarregar" />
       <div v-if="carregando" class="carregando-app"><span class="anel-carga" /><small>Conectando à {{ app.nome }}…</small></div>
       <div v-if="bloqueado" class="bloqueio-app" role="alert">
         <strong>Este navegador bloqueou o login dentro do portal</strong>

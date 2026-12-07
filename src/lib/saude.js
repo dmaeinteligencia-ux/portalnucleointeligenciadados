@@ -44,6 +44,6 @@ export function resumoSaude(nomes = {}) {
   if (!lista.length) return 'Ainda não há verificações do monitoramento.'
   const problemas = lista.filter((v) => v.situacao !== 'ok')
   if (!problemas.length) return `Todos os ${lista.length} sistemas monitorados estão no ar.`
-  const nome = (v) => (v.slug === 'portal' ? 'o portal' : nomes[v.slug] || v.slug)
+  const nome = (v) => (v.slug === 'portal' ? 'o portal' : v.slug === 'powerbi-login' ? 'o login do Power BI' : nomes[v.slug] || v.slug)
   return problemas.map((v) => `${nome(v)}: ${(v.detalhe || rotuloSituacao[v.situacao]).split('; ')[0]}`).join('. ') + '.'
 }

@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import { listarAplicacoes, salvarAplicacao, desativada, rotuloPlataforma, listarListas, salvarLista, excluirLista } from '../lib/dados'
 import { auth } from '../lib/auth'
 import HudPanel from '../components/HudPanel.vue'
+import AvisoPowerBI from '../components/AvisoPowerBI.vue'
 
 // Modo apresentação: percorre painéis e sistemas visíveis, um de cada vez, em tela cheia (TV, telão).
 // Painéis do Power BI com várias páginas viram uma tela por página (lista lida pela automação diária).
@@ -317,6 +318,9 @@ async function avancar(direcao = 1) {
   }
 }
 
+// Depois de entrar à mão pelo alerta do Power BI, recria os quadros para carregarem com a sessão nova
+const recarga = ref(0)
+const recarregarQuadros = () => { prontos.value = new Set(); recarga.value++ }
 const marcarPronto = chave => { prontos.value = new Set(prontos.value).add(chave) }
 
 function alternarTelaCheia() {
@@ -496,10 +500,11 @@ onBeforeUnmount(() => {
       <div v-for="(tela, i) in telas" :key="tela.chave" class="apres-slide" :class="{ visivel: i === indice }">
         <template v-if="montado(i)">
           <div v-if="!prontos.has(tela.chave)" class="carregando-app"><span class="anel-carga" /><small>Conectando à {{ tela.app.nome }}…</small></div>
-          <iframe :src="enderecoExibicao(tela)" :title="tela.app.nome" allow="fullscreen" referrerpolicy="strict-origin-when-cross-origin" @load="marcarPronto(tela.chave)" />
+          <iframe :key="recarga" :src="enderecoExibicao(tela)" :title="tela.app.nome" allow="fullscreen" referrerpolicy="strict-origin-when-cross-origin" @load="marcarPronto(tela.chave)" />
         </template>
       </div>
 
+      <AvisoPowerBI @entrou="recarregarQuadros" />
       <!-- O quadro da aplicação engole o mouse; esta faixa no rodapé traz os controles de volta -->
       <div class="apres-zona" @mousemove="mexeu" @click="mexeu" />
       <div class="apres-barra-tempo"><i :style="{ width: `${progresso}%` }" /></div>
