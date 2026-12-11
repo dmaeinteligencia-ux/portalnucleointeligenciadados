@@ -8,6 +8,7 @@ import {
 import { auth, enviarConvite } from '../lib/auth'
 import { TEMAS, rotuloModoTema, temaConfig, temaAtivo, temaDaData, carregarTema, salvarModoTema } from '../lib/temas'
 import { useRoute } from 'vue-router'
+import AtualizarPaineis from '../components/AtualizarPaineis.vue'
 
 const aba = ref('aplicacoes')
 const apps = ref([])
@@ -128,6 +129,7 @@ const acessosPorApp = computed(() => apps.value.map(a => ({ nome: a.nome, total:
   <!-- Aplicações -->
   <section v-if="aba === 'aplicacoes'">
     <div class="barra"><button class="botao" @click="editandoApp = appVazia()">Nova aplicação</button></div>
+    <AtualizarPaineis @atualizado="carregar" />
     <form v-if="editandoApp" class="hud-painel formulario" @submit.prevent="gravarApp">
       <h2>{{ editandoApp.id ? 'Editar aplicação' : 'Nova aplicação' }}</h2>
       <div class="campos">
