@@ -5,6 +5,7 @@ import { listarAplicacoes, salvarAplicacao, desativada, rotuloPlataforma, listar
 import { auth } from '../lib/auth'
 import HudPanel from '../components/HudPanel.vue'
 import AvisoPowerBI from '../components/AvisoPowerBI.vue'
+import AtualizarPaineis from '../components/AtualizarPaineis.vue'
 
 // Modo apresentação: percorre painéis e sistemas visíveis, um de cada vez, em tela cheia (TV, telão).
 // Painéis do Power BI com várias páginas viram uma tela por página (lista lida pela automação diária).
@@ -420,6 +421,7 @@ onBeforeUnmount(() => {
     </HudPanel>
 
     <HudPanel :titulo="lista ? `Itens da lista ${lista.nome}` : 'Itens na rotação'" :etiqueta="`${fila.length} de ${itens.length}`">
+      <AtualizarPaineis v-if="admin" @atualizado="carregar" />
       <p v-if="aviso" class="filtro-aviso">{{ aviso }}</p>
       <p v-if="carregado && !lista && !doTipo.length" class="suave">Nenhum item visível com endereço cadastrado.</p>
       <p v-if="lista && !itens.length" class="suave">{{ admin ? 'Lista vazia. Escolha abaixo os painéis e sistemas que entram nela.' : 'Esta lista ainda não tem itens.' }}</p>

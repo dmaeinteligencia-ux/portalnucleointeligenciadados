@@ -155,3 +155,14 @@ export const desativada = app => app?.status === 'desativado'
 export async function alternarDesativada(app) {
   await salvarAplicacao({ id: app.id, status: desativada(app) ? 'producao' : 'desativado' })
 }
+
+// Botão "Atualizar lista do Power BI" (só administradores): faz na hora o que a automação diária faz,
+// cadastra painéis novos e atualiza a lista de páginas de cada um (api/sincronizar-paineis.js, na Vercel).
+export async function atualizarPaineisPowerBI() {
+  if (modoDemo) return { workspaces: [], novos: [], paginasAtualizadas: 0, avisos: ['Modo demonstração: nada foi lido do Power BI.'] }
+  const { data: { session } } = await supabase.auth.getSession()
+  const r = await fetch('/api/sincronizar-paineis', { method: 'POST', headers: { Authorization: `Bearer ${session?.access_token || ''}` } })
+  const j = await r.json().catch(() => null)
+  if (!r.ok || !j) throw new Error(j?.erro || `A atualização não respondeu (erro ${r.status}). Tente de novo em alguns minutos.`)
+  return j
+}
